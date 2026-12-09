@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Une y ordena facturas PDF por código COD, directamente en tu navegador." />
+    <meta name="theme-color" content="#121211" />
+    <title>AUTOPDF</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23ffe600'/%3E%3Ctext x='16' y='23' font-family='Arial' font-weight='900' font-size='20' text-anchor='middle' fill='%23111'%3EA%3C/text%3E%3C/svg%3E" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;700;800&display=swap" rel="stylesheet" />
+  </head>
+  <body>
+    <header class="top">
+      <div class="wrap nav">
+        <div class="logo"><span class="logo-mark" aria-hidden="true">A</span>AUTOPDF</div>
+        <span class="pill">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+          100&nbsp;% en tu navegador · nada se sube
+        </span>
+      </div>
+      <div class="wrap hero">
+        <h1>Une tus facturas y <mark>ordénalas por COD</mark></h1>
+        <p class="lead">Carga uno o varios PDF, elige el orden y descarga un solo PDF listo para imprimir o enviar.</p>
+        <ol class="steps" id="steps" aria-label="Pasos">
+          <li data-s="1"><b>1</b>Carga los PDF</li>
+          <li data-s="2"><b>2</b>Elige el orden</li>
+          <li data-s="3"><b>3</b>Descarga</li>
+        </ol>
+      </div>
+    </header>
+
+    <main class="wrap">
+      <section class="tool" id="tool">
+        <div class="card load">
+          <div class="card-h">
+            <span class="num">1</span>
+            <h2>Carga tus facturas</h2>
+            <button type="button" class="link" id="clearAll" hidden>Quitar todos</button>
+          </div>
+          <label class="drop" id="drop" for="inp">
+            <input type="file" id="inp" accept="application/pdf,.pdf" multiple aria-label="Seleccionar archivos PDF" />
+            <div class="drop-in">
+              <svg class="drop-art" viewBox="0 0 120 90" aria-hidden="true"><rect x="22" y="14" width="60" height="72" rx="4" fill="#2c2c28" stroke="#0e0e0d" stroke-width="3"/><rect x="34" y="6" width="60" height="72" rx="4" fill="#fff" stroke="#0e0e0d" stroke-width="3"/><path d="M34 10a4 4 0 0 1 4-4h5v72h-5a4 4 0 0 1-4-4z" fill="#ffe600" stroke="#0e0e0d" stroke-width="3"/><path d="M52 26h32M52 36h32M52 46h22" stroke="#0e0e0d" stroke-width="3" stroke-linecap="round"/><text x="52" y="66" font-family="Hanken Grotesk,sans-serif" font-weight="800" font-size="11" fill="#0e0e0d">COD</text></svg>
+              <b id="dropTitle">Arrastra aquí tus PDF</b>
+              <span id="dropSub">o <u>haz clic para elegirlos</u> · puedes cargar varios a la vez</span>
+            </div>
+          </label>
+          <ul class="files" id="files"></ul>
+        </div>
+
+        <div class="card ctl">
+          <div class="card-h"><span class="num">2</span><h2>Elige el orden</h2></div>
+          <div class="seg" role="group" aria-label="Orden de las facturas">
+            <button type="button" data-order="orig" aria-pressed="true">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h14"/></svg>
+              Como se cargaron<small>sin ordenar</small>
+            </button>
+            <button type="button" data-order="asc" aria-pressed="false">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 19V5M3 9l4-4 4 4M14 7h3M14 12h5M14 17h7"/></svg>
+              Menor a mayor<small>ascendente</small>
+            </button>
+            <button type="button" data-order="desc" aria-pressed="false">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5v14M3 15l4 4 4-4M14 7h7M14 12h5M14 17h3"/></svg>
+              Mayor a menor<small>descendente</small>
+            </button>
+          </div>
+
+          <label class="switch">
+            <input type="checkbox" id="marc" checked />
+            <span class="track" aria-hidden="true"></span>
+            <span class="switch-txt">Índice de facturas en el PDF<small>Agrega un panel lateral en el PDF con cada factura (COD, número y placa) para saltar directo a ella.</small></span>
+          </label>
+
+          <div class="card-h"><span class="num">3</span><h2>Descarga</h2></div>
+          <div class="ctl-bottom">
+            <button class="go" id="go" type="button" disabled>
+              <span class="spin" aria-hidden="true"></span>
+              <svg class="go-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>
+              <span id="goLabel">Unir y descargar PDF</span>
+            </button>
+            <div class="bar" aria-hidden="true"><i id="prog"></i></div>
+            <p class="msg" id="msg" role="status">Agrega al menos un PDF para empezar.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="done" id="summary" hidden>
+        <div class="done-h">
+          <span class="done-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
+          <div>
+            <h2>¡Listo! Tu PDF se descargó</h2>
+            <p class="done-file" id="summaryFile"></p>
+          </div>
+        </div>
+        <div class="stats" id="summaryStats"></div>
+        <div id="missingWrap" hidden><p class="missing-title">Facturas que quedaron sin código</p><ul id="missingList" class="missing-list"></ul></div>
+        <div class="done-actions">
+          <button type="button" class="ghost" id="restart">Empezar de nuevo</button>
+        </div>
+      </section>
+
+      <section class="results" id="res" hidden>
+        <div class="res-h">
+          <div>
+            <h2>Orden final</h2>
+            <p class="hint">Así quedarán las facturas en el PDF.</p>
+          </div>
+          <div class="stats" id="stats"></div>
+        </div>
+        <div class="callout" id="missingCallout" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.01"/></svg>
+          <p id="missingText"></p>
+          <button type="button" id="jumpMissing">Escribir códigos</button>
+        </div>
+        <div class="table-card">
+          <table class="stack">
+            <thead><tr><th class="r">#</th><th>COD</th><th>Factura</th><th>Placa</th><th>Archivo de origen</th><th class="r">Página</th></tr></thead>
+            <tbody id="tb"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <footer class="wrap foot">AUTOPDF · Tus archivos nunca salen de este equipo.</footer>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
