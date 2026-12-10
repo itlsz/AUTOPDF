@@ -42,8 +42,8 @@ export function isInvoiceEnd(pageText: string): boolean {
 
 // Número de factura, del más fiable al menos fiable. "\b" evita falsos positivos como "Teléfono PBX 601…".
 const INVOICE_PATTERNS = [
-  /factura[^\n]{0,80}?\bn(?:o\.?|[°º])\s*[:.]?\s*([A-Z]{2,8})\s*[-.]?\s*(\d{2,12})/i,
-  /\bn(?:o\s*[.:]|[°º])\s*([A-Z]{2,8})\s*[-.]?\s*(\d{2,12})/i,
+  /factura[^\n]{0,80}?\bn(?:o\.?|[°º])\s*[:.]?\s*([A-Z]{2,8})\s*[-.]?\s*(\d{1,12})/i,
+  /\bn(?:o\s*[.:]|[°º])\s*([A-Z]{2,8})\s*[-.]?\s*(\d{1,12})/i,
   /\bno\s+([A-Z]{2,8})\s*[-.]?\s*(\d{2,12})/i
 ];
 
@@ -53,7 +53,7 @@ export function extractFields(text: string): InvoiceFields {
   return {
     codigo: findCode(observations, concept),
     factura: findInvoiceNumber(text),
-    placa: findPlate(observations) || findPlate(concept) || findPlate(text)
+    placa: findPlate(observations) || findBarePlate(observations) || findPlate(concept) || findPlate(text)
   };
 }
 
@@ -81,8 +81,9 @@ function findInvoiceNumber(text: string): string {
   const first = text.match(INVOICE_PATTERNS[0]);
   if (first) return `${first[1].toUpperCase()} ${first[2]}`;
 
-  // Prefijo de la resolución DIAN ("habilita desde LC 4001 hasta LC 10000"): se busca "LC 8018" fuera de esa frase.
-  const resolution = text.match(/desde\s+([A-Z]{1,6})[\s-]*\d+\s+hasta\s+(?:[A-Z]{1,6})?[\s-]*\d+/i);
+  // Prefijo de la resolución DIAN: "habilita desde LC 4001 hasta LC 10000" (World Office) o "prefijo MDL desde…" (Siigo).
+  // Se busca "LC 8018" / "MDL 266" fuera de esa frase. Solo si el prefijo va en mayúsculas.
+  const resolution = text.match(/desde\s+([A-Z]{1,6})[\s-]*\d+\s+hasta\s+(?:[A-Z]{1,6})?[\s-]*\d+/i) ?? text.match(/prefijo\s+([A-Z]{1,6})\b/i);
   if (resolution && resolution[1] === resolution[1].toUpperCase()) {
     const prefix = resolution[1];
     const rest = text.replace(resolution[0], ' ');
@@ -94,11 +95,25 @@ function findInvoiceNumber(text: string): string {
     const match = text.match(pattern);
     if (match) return `${match[1].toUpperCase()} ${match[2]}`;
   }
-  return '';
+  // Factura sin prefijo: una línea que sea solo "No. 1", o "Factura … No. 1" en la misma línea o la siguiente.
+  const plain = text.match(/^\s*n(?:o\.?|[°º])\s*[:.]?\s*(\d{1,12})\s*$/im)
+    ?? text.match(/\bfactura\b[^\n]*\n?[^\n]*?\bn(?:o\.?|[°º])\s*[:.]?\s*(\d{1,12})\b/i);
+  return plain ? plain[1] : '';
 }
 
-/** Placa de carro (ABC123) o moto (ABC12D), aunque haya palabras en medio: "PLACA MOVIL WMT384". */
+const PLATE = String.raw`([A-Z]{3}[ \t]*-?[ \t]*\d{2}[A-Z\d])\b`;
+
+/** Placa de carro (ABC123) o moto (ABC12D): "PLACA:WPQ289", "PLACAWMT352", "PLACA;WMT410" o "PLACA MOVIL WMT384". */
 function findPlate(text: string): string {
-  const match = text.match(/placa\b[^\n]{0,25}?\b([A-Z]{3}[ \t]*-?[ \t]*\d{2}[A-Z\d])\b/i);
-  return match ? match[1].replace(/[\s-]+/g, '').toUpperCase() : '';
+  const match = text.match(new RegExp(String.raw`placa[ \t]*[:;.\-]?[ \t]*` + PLATE, 'i'))
+    ?? text.match(new RegExp(String.raw`placa\b[^\n]{0,25}?\b` + PLATE, 'i'));
+  return match ? normalizePlate(match[1]) : '';
 }
+
+/** Placa escrita sola en su línea, sin la palabra "PLACA" (solo dentro de Observaciones). */
+function findBarePlate(block: string): string {
+  const line = block.split(/\n/).map((item) => item.trim()).find((item) => /^[A-Z]{3}\s*-?\s*\d{2}[A-Z\d]$/i.test(item));
+  return line ? normalizePlate(line) : '';
+}
+
+function normalizePlate(value: string): string { return value.replace(/[\s-]+/g, '').toUpperCase(); }
