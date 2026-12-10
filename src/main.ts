@@ -1,12 +1,12 @@
 import * as pdfjsLib from 'pdfjs-dist';
 import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 import { EncryptedPDFError, PDFDocument, PDFHexString, PDFName, PDFRef } from 'pdf-lib';
+import { extractFields, isInvoiceEnd, pageTextInReadingOrder, type TextItemLike } from './extract';
 import './style.css';
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = workerUrl;
 
 type Order = 'orig' | 'asc' | 'desc';
-type TextItemLike = { str?: string; transform?: number[] };
 
 interface SourceFile {
   id: string;
@@ -185,8 +185,8 @@ async function readPdf(source: SourceFile, bytes: Uint8Array): Promise<Invoice[]
       pages.push(pageNumber - 1);
       accumulated += `\n${text}`;
       setProgress(pageNumber / documentProxy.numPages, `Leyendo ${source.file.name}: página ${pageNumber} de ${documentProxy.numPages}`);
-      // Una factura termina en la página que contiene "Total a pagar" (o al final del archivo).
-      if (/total\s+a\s+pagar/i.test(text) || pageNumber === documentProxy.numPages) {
+      // Una factura termina en su página final ("Total a pagar", "TOTAL DOCUMENTO", "Pág N de N") o al final del archivo.
+      if (isInvoiceEnd(text) || pageNumber === documentProxy.numPages) {
         invoices.push({ id: `invoice-${++state.sequence}`, fileId: source.id, archivo: source.file.name, paginas: pages, pagOrigen: pages[0] + 1, ...extractFields(accumulated) });
         pages = [];
         accumulated = '';
@@ -197,51 +197,6 @@ async function readPdf(source: SourceFile, bytes: Uint8Array): Promise<Invoice[]
   } finally {
     void documentProxy.destroy();
   }
-}
-
-function pageTextInReadingOrder(items: TextItemLike[]): string {
-  const clean = items.filter((item) => item.str?.trim()).slice().sort((a, b) => {
-    const ay = a.transform?.[5] ?? 0; const by = b.transform?.[5] ?? 0;
-    const ax = a.transform?.[4] ?? 0; const bx = b.transform?.[4] ?? 0;
-    return (by - ay) || (ax - bx);
-  });
-  const lines: string[][] = [];
-  let currentY: number | null = null;
-  for (const item of clean) {
-    const y = item.transform?.[5] ?? 0;
-    if (currentY === null || Math.abs(y - currentY) > 2) { lines.push([]); currentY = y; }
-    lines[lines.length - 1].push(item.str!);
-  }
-  return lines.map((line) => line.join(' ')).join('\n');
-}
-
-// Del más fiable al menos fiable. "\b" evita falsos positivos como "Teléfono PBX 601…".
-const INVOICE_PATTERNS = [
-  /factura[^\n]{0,80}?\bn(?:o\.?|[°º])\s*[:.]?\s*([A-Z]{2,8})\s*[-.]?\s*(\d{2,12})/i,
-  /\bn(?:o\s*[.:]|[°º])\s*([A-Z]{2,8})\s*[-.]?\s*(\d{2,12})/i,
-  /\bno\s+([A-Z]{2,8})\s*[-.]?\s*(\d{2,12})/i
-];
-
-function extractFields(text: string): Pick<Invoice, 'codigo' | 'factura' | 'placa'> {
-  const observation = text.match(/observaciones\s*[:;]?/i);
-  let block = observation?.index !== undefined ? text.slice(observation.index + observation[0].length) : '';
-  const stop = block.search(/total\s+bruto|a\s+esta\s+factura|cufe|total\s+a\s+pagar/i);
-  if (stop >= 0) block = block.slice(0, stop);
-
-  const codMatch = block.match(/c[óo]d(?:igo)?\s*[*:;.,=\-]?\s*(\d{2,7})/i);
-  const solo = block.split(/\n/).map((line) => line.trim()).find((line) => /^\d{2,7}$/.test(line));
-  let factura = '';
-  for (const pattern of INVOICE_PATTERNS) {
-    const match = text.match(pattern);
-    if (match) { factura = `${match[1].toUpperCase()} ${match[2]}`; break; }
-  }
-  // Carro ABC123 o moto ABC12D.
-  const plateMatch = (block || text).match(/placa\s*[:;.]?\s*([A-Z]{3}\s*-?\s*\d{2}[A-Z\d])/i);
-  return {
-    codigo: codMatch ? Number(codMatch[1]) : solo ? Number(solo) : null,
-    factura,
-    placa: plateMatch ? plateMatch[1].replace(/[\s-]+/g, '').toUpperCase() : ''
-  };
 }
 
 /* ---------- Orden ---------- */
