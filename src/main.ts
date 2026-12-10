@@ -314,7 +314,8 @@ function renderStats(): void {
   results.hidden = total === 0;
   goBtn.disabled = !total || state.busy;
   goBtn.classList.toggle('loading', state.busy);
-  $('goLabel').textContent = state.busy ? 'Procesando…' : total ? `Unir ${plural(total, 'factura', 'facturas')} y descargar` : 'Unir y descargar PDF';
+  // Sin ordenar solo se une; con orden asc/desc se une y se ordena.
+  $('goLabel').textContent = state.busy ? 'PROCESANDO…' : state.order === 'orig' ? 'UNIR Y DESCARGAR' : 'UNIR, ORDENAR Y DESCARGAR';
 
   $('stats').innerHTML = `<div><b>${total}</b>${total === 1 ? 'factura' : 'facturas'}</div><div><b>${pages}</b>${pages === 1 ? 'página' : 'páginas'}</div><div><b>${state.files.length}</b>${state.files.length === 1 ? 'archivo' : 'archivos'}</div>${missing ? `<div class="w"><b>${missing}</b>sin código</div>` : ''}`;
   $('missingCallout').hidden = missing === 0;

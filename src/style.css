@@ -126,7 +126,7 @@ h2 { font-size: 22px; margin: 0; line-height: 1.2; font-weight: 800; letter-spac
 .switch-txt small { display: block; color: var(--mut); font-size: 13px; font-weight: 400; line-height: 1.4; margin-top: 2px; }
 
 .ctl-bottom { display: grid; gap: 10px; margin-top: auto; }
-.go { position: relative; display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 60px; border: 0; border-radius: 12px; padding: 0 20px; background: var(--yellow); color: var(--yellow-ink); font-size: 18px; font-weight: 800; box-shadow: 0 5px 0 #b8a500, 0 12px 30px rgba(255, 230, 0, .2); transition: transform .1s, box-shadow .1s, filter .15s; }
+.go { position: relative; display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 60px; border: 0; border-radius: 12px; padding: 0 20px; background: var(--yellow); color: var(--yellow-ink); font-size: 18px; font-weight: 800; letter-spacing: .04em; text-align: center; line-height: 1.2; box-shadow: 0 5px 0 #b8a500, 0 12px 30px rgba(255, 230, 0, .2); transition: transform .1s, box-shadow .1s, filter .15s; }
 .go:hover:not(:disabled) { filter: brightness(1.05); }
 .go:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 2px 0 #b8a500, 0 6px 16px rgba(255, 230, 0, .2); }
 .go-ico { width: 22px; height: 22px; stroke-width: 2.6; }
@@ -198,6 +198,7 @@ tr.sin td:first-child { box-shadow: inset 4px 0 0 var(--yellow); }
 @media (max-width: 880px) { .tool { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 600px) {
   .files-count { display: none; }
+  .go { font-size: 15px; padding: 0 14px; letter-spacing: .02em; }
   .drop { min-height: 200px; }
   .seg button { font-size: 13px; padding-inline: 4px; }
   .seg button small { display: none; }
