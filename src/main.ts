@@ -319,7 +319,7 @@ function renderStats(): void {
 
   $('stats').innerHTML = `<div><b>${total}</b>${total === 1 ? 'factura' : 'facturas'}</div><div><b>${pages}</b>${pages === 1 ? 'página' : 'páginas'}</div><div><b>${state.files.length}</b>${state.files.length === 1 ? 'archivo' : 'archivos'}</div>${missing ? `<div class="w"><b>${missing}</b>sin código</div>` : ''}`;
   $('missingCallout').hidden = missing === 0;
-  $('missingText').innerHTML = `<b>${plural(missing, 'factura no tiene', 'facturas no tienen')} COD.</b> Quedan al final, resaltadas en amarillo. Escribe el código y pulsa Enter para reubicarlas.`;
+  $('missingText').innerHTML = `<b>${plural(missing, 'factura no tiene', 'facturas no tienen')} COD.</b> Quedan al final, resaltadas en azul. Escribe el código y pulsa Enter para reubicarlas.`;
 }
 
 function renderTable(): void {
@@ -430,7 +430,7 @@ function resetAll(): void {
 /* ---------- Utilidades ---------- */
 function readyMessage(): string {
   const missing = state.invoices.filter((invoice) => invoice.codigo === null).length;
-  return `${plural(state.invoices.length, 'factura lista', 'facturas listas')}.${missing ? ` ${missing} sin código: escríbelo en las filas amarillas.` : ''}`;
+  return `${plural(state.invoices.length, 'factura lista', 'facturas listas')}.${missing ? ` ${missing} sin código: escríbelo en las filas azules.` : ''}`;
 }
 function setMessage(message: string, error = false, ok = false): void {
   const element = $('msg');
