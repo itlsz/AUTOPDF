@@ -102,6 +102,7 @@ filesEl.addEventListener('click', (event) => {
   setMessage(state.invoices.length ? readyMessage() : DEFAULT_MESSAGE);
 });
 
+filesEl.addEventListener('scroll', updateFilesFade, { passive: true });
 clearAllBtn.addEventListener('click', resetAll);
 $('restart').addEventListener('click', resetAll);
 goBtn.addEventListener('click', () => { if (!state.busy) enqueue(generatePdf); });
@@ -272,6 +273,10 @@ function renderFiles(): void {
   $('dropTitle').textContent = state.files.length ? 'Agregar más PDF' : 'Arrastra aquí tus PDF';
   clearAllBtn.hidden = state.files.length < 2;
   clearAllBtn.disabled = state.busy;
+  const count = $('filesCount');
+  count.hidden = state.files.length < 2;
+  count.textContent = `${state.files.length} archivos`;
+  const scrollTop = filesEl.scrollTop;
   filesEl.innerHTML = state.files.map((source) => {
     const loading = source.count === undefined;
     const missing = state.invoices.filter((invoice) => invoice.fileId === source.id && invoice.codigo === null).length;
@@ -280,6 +285,24 @@ function renderFiles(): void {
       : `${plural(source.count!, 'factura', 'facturas')} · ${formatBytes(source.file.size)}${missing ? ` · <span class="w">${missing} sin COD</span>` : ''}`;
     return `<li class="${loading ? 'loading' : ''}"><span class="ficon" aria-hidden="true">PDF</span><div class="finfo"><span class="n" title="${escapeHtml(source.file.name)}">${escapeHtml(source.file.name)}</span><span class="m">${meta}</span></div><button type="button" class="x" data-file="${source.id}" ${state.busy ? 'disabled' : ''} aria-label="Quitar ${escapeHtml(source.file.name)}" title="Quitar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></li>`;
   }).join('');
+  // Conserva la posición del desplazamiento y, mientras se lee un archivo, lo mantiene a la vista.
+  const reading = filesEl.querySelector<HTMLLIElement>('li.loading');
+  filesEl.scrollTop = scrollTop;
+  if (reading) {
+    const list = filesEl.getBoundingClientRect();
+    const item = reading.getBoundingClientRect();
+    if (item.bottom > list.bottom) filesEl.scrollTop += item.bottom - list.bottom;
+    else if (item.top < list.top) filesEl.scrollTop -= list.top - item.top;
+  }
+  updateFilesFade();
+}
+
+/** Difumina los bordes de la lista solo donde hay archivos ocultos (arriba o abajo). */
+function updateFilesFade(): void {
+  const scrolls = filesEl.scrollHeight > filesEl.clientHeight + 1;
+  filesEl.classList.toggle('scrolls', scrolls);
+  filesEl.classList.toggle('fade-top', scrolls && filesEl.scrollTop > 2);
+  filesEl.classList.toggle('fade-bottom', scrolls && filesEl.scrollTop + filesEl.clientHeight < filesEl.scrollHeight - 2);
 }
 
 function renderStats(): void {

@@ -80,10 +80,18 @@ h2 { font-size: 22px; margin: 0; line-height: 1.2; font-weight: 800; letter-spac
 .tool.has-files .drop-art { width: 54px; margin-bottom: 6px; }
 .tool.has-files .drop b { font-size: 18px; }
 
-.files { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 8px; }
-.files li { display: flex; gap: 12px; align-items: center; background: var(--s2); border: 1px solid var(--ln); border-radius: var(--r-sm); padding: 8px 6px 8px 8px; }
-.ficon { flex: none; display: grid; place-items: center; width: 40px; height: 46px; border-radius: 6px; background: #fff; color: #c8102e; font-size: 11px; font-weight: 800; letter-spacing: .04em; position: relative; }
-.ficon::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 6px; background: var(--yellow); border-radius: 6px 0 0 6px; }
+/* Lista con altura fija: con muchos PDF se desplaza por dentro en vez de alargar la página. */
+.files { list-style: none; margin: 12px 0 0; padding: 0; display: grid; align-content: start; gap: 6px; max-height: 252px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--s3) transparent; }
+.files.scrolls { padding-right: 6px; }
+.files.fade-bottom { mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent); }
+.files.fade-top { mask-image: linear-gradient(to top, #000 calc(100% - 28px), transparent); }
+.files.fade-top.fade-bottom { mask-image: linear-gradient(to bottom, transparent, #000 28px, #000 calc(100% - 28px), transparent); }
+.files::-webkit-scrollbar { width: 8px; }
+.files::-webkit-scrollbar-thumb { background: var(--s3); border-radius: 999px; }
+.files li { display: flex; gap: 10px; align-items: center; background: var(--s2); border: 1px solid var(--ln); border-radius: var(--r-sm); padding: 6px 4px 6px 6px; }
+.ficon { flex: none; display: grid; place-items: center; width: 32px; height: 38px; border-radius: 5px; background: #fff; color: #c8102e; font-size: 9px; font-weight: 800; letter-spacing: .04em; position: relative; }
+.files-count { color: var(--mut); font-size: 14px; }
+.ficon::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 5px; background: var(--yellow); border-radius: 5px 0 0 5px; }
 .finfo { flex: 1; display: grid; }
 .files .n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
 .files .m { color: var(--mut); font-size: 14px; }
@@ -189,6 +197,7 @@ tr.sin td:first-child { box-shadow: inset 4px 0 0 var(--yellow); }
 /* ---------- Responsive ---------- */
 @media (max-width: 880px) { .tool { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 600px) {
+  .files-count { display: none; }
   .drop { min-height: 200px; }
   .seg button { font-size: 13px; padding-inline: 4px; }
   .seg button small { display: none; }
